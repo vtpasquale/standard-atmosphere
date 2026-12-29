@@ -52,7 +52,13 @@ day; a natural Dymos static parameter or design variable).
 
 `compute`/`compute_partials` live in the pure-NumPy classes; the `*Comp`
 classes inherit them and only add OpenMDAO setup. Everything is vectorized,
-complex-step safe, and has analytic diagonal partials.
+complex-step safe, and has analytic partials.
+
+Every output at a point depends only on the inputs at that point, so the
+components declare sparse diagonal Jacobian blocks (N values per block, not
+N²), which keeps large Dymos models cheap to differentiate. The exception is
+`dT` on `AtmosphereComp`: a single value applied to every node, so its
+partials are one column.
 
 ### Atmosphere
 
