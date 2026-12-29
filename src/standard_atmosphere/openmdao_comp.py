@@ -1,16 +1,16 @@
 """
-OpenMDAO wrapper for :class:`standard_atmosphere.AtmosphereComp`.
+OpenMDAO wrapper for :class:`standard_atmosphere.Atmosphere`.
 
 All model logic (compute, compute_partials) is inherited from the pure-NumPy
-AtmosphereComp; this class only adds OpenMDAO options, variables, and sparsity.
+Atmosphere; this class only adds OpenMDAO options, variables, and sparsity.
 """
 import numpy as np
 import openmdao.api as om
 
-from standard_atmosphere.atmosphere import AtmosphereComp
+from standard_atmosphere.atmosphere import Atmosphere
 
 
-class OMAtmosphereComp(AtmosphereComp, om.ExplicitComponent):
+class AtmosphereComp(Atmosphere, om.ExplicitComponent):
     """
     US Standard Atmosphere 1976 as an OpenMDAO ExplicitComponent.
 
@@ -19,7 +19,7 @@ class OMAtmosphereComp(AtmosphereComp, om.ExplicitComponent):
     """
 
     def __init__(self, **kwargs):
-        # Skip AtmosphereComp.__init__ (which sets a plain-dict options);
+        # Skip Atmosphere.__init__ (which sets a plain-dict options);
         # ExplicitComponent.__init__ creates the OptionsDictionary and calls
         # initialize(), then applies kwargs such as num_nodes=...
         om.ExplicitComponent.__init__(self, **kwargs)
@@ -43,4 +43,4 @@ class OMAtmosphereComp(AtmosphereComp, om.ExplicitComponent):
         for name in self.OUTPUTS:
             self.declare_partials(name, "h", rows=ar, cols=ar)
 
-    # compute and compute_partials are inherited from AtmosphereComp
+    # compute and compute_partials are inherited from Atmosphere

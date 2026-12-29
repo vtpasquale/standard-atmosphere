@@ -1,6 +1,6 @@
 """
 Compare the exact (piecewise) USSA-1976 atmosphere with the C1-smoothed
-version from AtmosphereComp(smooth_width=d).
+version from Atmosphere(smooth_width=d).
 
 Figures (saved next to this script):
   1. atmosphere_profiles.png      T, p, rho, a, mu vs altitude, plus the
@@ -16,10 +16,10 @@ from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
 
-from standard_atmosphere import AtmosphereComp
+from standard_atmosphere import Atmosphere
 
 HERE = Path(__file__).parent
-R_E = AtmosphereComp.R_EARTH
+R_E = Atmosphere.R_EARTH
 WIDTHS = (200.0, 1000.0)          # smoothing half-widths to compare [m]
 LABELS = {
     "T": "Temperature (K)",
@@ -39,7 +39,7 @@ def geometric(H):
 
 
 def run(z, d):
-    atm = AtmosphereComp(num_nodes=z.size, smooth_width=d)
+    atm = Atmosphere(num_nodes=z.size, smooth_width=d)
     return atm.evaluate(z), atm.partials(z)
 
 
@@ -47,7 +47,7 @@ def main():
     z = np.linspace(0.0, 86000.0, 8601)
     res = {d: run(z, d) for d in (0.0, *WIDTHS)}
     km = z / 1e3
-    zb_km = geometric(AtmosphereComp.H_BASE[1:]) / 1e3
+    zb_km = geometric(Atmosphere.H_BASE[1:]) / 1e3
 
     # ---------------------------------------------------------- 1. profiles
     fig, axs = plt.subplots(2, 3, figsize=(13, 8), sharey=True)

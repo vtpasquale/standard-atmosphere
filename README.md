@@ -8,16 +8,16 @@ OpenMDAO component.
 
 ```
 uv sync                     # numpy only
-uv sync --extra openmdao    # + OMAtmosphereComp
+uv sync --extra openmdao    # + AtmosphereComp
 uv sync --all-extras        # + matplotlib for examples
 ```
 
 ## Usage
 
 ```python
-from standard_atmosphere import AtmosphereComp
+from standard_atmosphere import Atmosphere
 
-atm = AtmosphereComp(num_nodes=3, smooth_width=200.0)   # smooth_width=0 -> exact
+atm = Atmosphere(num_nodes=3, smooth_width=200.0)   # smooth_width=0 -> exact
 out = atm.evaluate([0.0, 11000.0, 20000.0])   # {'rho','p','T','a','mu'}
 J = atm.partials([0.0, 11000.0, 20000.0])     # {('rho','h'): d rho/dh, ...}
 ```
@@ -25,8 +25,8 @@ J = atm.partials([0.0, 11000.0, 20000.0])     # {('rho','h'): d rho/dh, ...}
 OpenMDAO / Dymos:
 
 ```python
-from standard_atmosphere import OMAtmosphereComp
-group.add_subsystem("atmos", OMAtmosphereComp(num_nodes=nn), promotes_inputs=["h"])
+from standard_atmosphere import AtmosphereComp
+group.add_subsystem("atmos", AtmosphereComp(num_nodes=nn), promotes_inputs=["h"])
 ```
 
 | | |
@@ -35,8 +35,8 @@ group.add_subsystem("atmos", OMAtmosphereComp(num_nodes=nn), promotes_inputs=["h
 | Outputs | `rho` (kg/m³), `p` (Pa), `T` (K), `a` (m/s), `mu` (Pa·s) |
 | Options | `num_nodes`, `check_bounds` (raise outside −5 to 86 km), `smooth_width` (m) |
 
-`compute`/`compute_partials` live in the pure-NumPy `AtmosphereComp`;
-`OMAtmosphereComp` inherits them and only adds OpenMDAO setup.
+`compute`/`compute_partials` live in the pure-NumPy `Atmosphere`;
+`AtmosphereComp` inherits them and only adds OpenMDAO setup.
 Everything is complex-step safe.
 
 ## Smoothing
@@ -57,8 +57,8 @@ altitude, so dT/dh (and the derivatives of rho, a, mu) jump at 11, 20, 32,
 | 200 m | 0.32 K | 4.4e-5 | 1.5e-3 |
 | 1000 m | 1.62 K | 1.1e-3 | 7.0e-3 |
 
-`AtmosphereComp` defaults to `smooth_width=0` (exact);
-`OMAtmosphereComp` defaults to `smooth_width=200` for gradient-based optimization.
+`Atmosphere` defaults to `smooth_width=0` (exact);
+`AtmosphereComp` defaults to `smooth_width=200` for gradient-based optimization.
 
 `examples/compare_smoothing.py` plots exact vs. smoothed profiles and derivatives.
 

@@ -1,10 +1,10 @@
 """U.S. Standard Atmosphere 1976 (pure NumPy; no OpenMDAO dependency)."""
 import numpy as np
 
-__all__ = ["AtmosphereComp"]
+__all__ = ["Atmosphere"]
 
 
-class AtmosphereComp:
+class Atmosphere:
     """
     US Standard Atmosphere 1976 evaluated at ``num_nodes`` altitudes.
 

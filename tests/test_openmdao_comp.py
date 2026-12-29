@@ -4,14 +4,14 @@ import pytest
 om = pytest.importorskip("openmdao.api")
 from openmdao.utils.assert_utils import assert_check_partials
 
-from standard_atmosphere import AtmosphereComp, OMAtmosphereComp
+from standard_atmosphere import Atmosphere, AtmosphereComp
 
-R_E = AtmosphereComp.R_EARTH
+R_E = Atmosphere.R_EARTH
 
 
 def _prob(**opts):
     p = om.Problem()
-    p.model.add_subsystem("atm", OMAtmosphereComp(**opts), promotes=["*"])
+    p.model.add_subsystem("atm", AtmosphereComp(**opts), promotes=["*"])
     p.setup(force_alloc_complex=True)
     return p
 
@@ -23,12 +23,12 @@ def test_matches_numpy_class_and_partials(d):
     p = _prob(num_nodes=z.size, smooth_width=d)
     p.set_val("h", z)
     p.run_model()
-    ref = AtmosphereComp(num_nodes=z.size, smooth_width=d).evaluate(z)
-    for k in AtmosphereComp.OUTPUTS:
+    ref = Atmosphere(num_nodes=z.size, smooth_width=d).evaluate(z)
+    for k in Atmosphere.OUTPUTS:
         np.testing.assert_array_equal(p.get_val(k), ref[k])
     data = p.check_partials(method="cs", out_stream=None)
     assert_check_partials(data, atol=1e-12, rtol=1e-9)
 
 
 def test_default_is_smoothed():
-    assert OMAtmosphereComp().options["smooth_width"] == 200.0
+    assert AtmosphereComp().options["smooth_width"] == 200.0
