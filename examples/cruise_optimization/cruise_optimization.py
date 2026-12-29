@@ -26,7 +26,7 @@ What it shows:
   lower in geometric altitude with the same true airspeed and range factor,
   at a lower Mach number (higher speed of sound).
 
-Run:  uv run --extra openmdao --extra examples python examples/cruise_optimization.py
+Run:  uv run --extra openmdao --extra examples python examples/cruise_optimization/cruise_optimization.py
 """
 import os
 import tempfile

@@ -113,11 +113,11 @@ altitude, so dT/dh (and the derivatives of rho, a, mu) jump at 11, 20, 32,
 `Atmosphere` defaults to `smooth_width=0` (exact);
 `AtmosphereComp` defaults to `smooth_width=200` for gradient-based optimization.
 
-`examples/compare_smoothing.py` plots exact vs. smoothed profiles and derivatives.
-`examples/cruise_optimization.py` is a small OpenMDAO optimization (best
+`examples/compare_smoothing/compare_smoothing.py` plots exact vs. smoothed profiles and derivatives.
+`examples/cruise_optimization/cruise_optimization.py` is a small OpenMDAO optimization (best
 jet cruise altitude and speed with SLSQP) using `AtmosphereComp` and
 `AirDataComp`, comparing exact and smoothed atmospheres and sweeping `dT`.
-`examples/tropopause_corner_optimization.py` puts the tropopause kink in the
+`examples/tropopause_corner_optimization/tropopause_corner_optimization.py` puts the tropopause kink in the
 objective (TSFC proportional to `T_ratio`, cruise at the Mach limit): SLSQP
 needs 53–143 model evaluations with the exact atmosphere vs. 8–12 with
 `smooth_width=200` (optimum 59 m lower, range factor 0.06% lower).
