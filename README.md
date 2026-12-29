@@ -19,6 +19,10 @@ uv sync --all-extras        # + matplotlib for examples
 
 ## Usage
 
+New to the package? Start with the [tutorial notebook](examples/tutorial/tutorial.ipynb),
+which builds from a first call to derivatives, smoothing, air data and OpenMDAO
+optimization, with plots. The rest of this section is a quick reference.
+
 ```python
 from standard_atmosphere import Atmosphere, AirData
 
