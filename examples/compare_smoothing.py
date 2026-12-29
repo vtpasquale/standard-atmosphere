@@ -39,7 +39,7 @@ def geometric(H):
 
 
 def run(z, d):
-    atm = Atmosphere(num_nodes=z.size, smooth_width=d)
+    atm = Atmosphere(smooth_width=d)
     return atm.evaluate(z), atm.partials(z)
 
 

@@ -9,7 +9,7 @@ ALL = tuple(AirData.OUTPUT_INFO)
 
 
 def _state(z, V, dT=0.0):
-    atm = Atmosphere(num_nodes=np.size(z)).evaluate(z, dT)
+    atm = Atmosphere().evaluate(z, dT)
     return dict(V=np.asarray(V, float), **atm)
 
 
@@ -23,14 +23,14 @@ def test_inputs_follow_outputs():
 
 def test_sea_level_cas_eas_tas_equal():
     V = np.array([0.0, 50.0, 200.0, 300.0, 400.0, 700.0])
-    o = AirData(num_nodes=V.size).evaluate(**_state(np.zeros(V.size), V))
+    o = AirData().evaluate(**_state(np.zeros(V.size), V))
     np.testing.assert_allclose(o["eas"], V, rtol=1e-12)
     np.testing.assert_allclose(o["cas"], V, rtol=1e-12, atol=1e-12)
 
 
 def test_known_values():
     s = _state(np.array([0.0, 0.0, 11000.0]), np.array([_A0, 2 * _A0, 250.0]))
-    o = AirData(num_nodes=3).evaluate(**s)
+    o = AirData().evaluate(**s)
     np.testing.assert_allclose(o["mach"][:2], [1.0, 2.0], rtol=1e-14)
     # isentropic p0/p at M = 1 and Rayleigh pitot p02/p1 at M = 2 (NACA 1135)
     np.testing.assert_allclose(o["pt"][0] / s["p"][0], 1.892929, rtol=1e-6)
@@ -52,7 +52,7 @@ def test_pitot_ratio_c1_at_mach_one():
 def test_supersonic_cas_round_trip():
     # sea level: supersonic CAS must reproduce TAS through the Newton inverse
     V = np.linspace(1.01, 4.0, 25) * _A0
-    o = AirData(num_nodes=V.size, outputs=("cas",)).evaluate(**_state(np.zeros(V.size), V))
+    o = AirData(outputs=("cas",)).evaluate(**_state(np.zeros(V.size), V))
     np.testing.assert_allclose(o["cas"], V, rtol=1e-13)
 
 
@@ -60,7 +60,7 @@ def test_supersonic_cas_round_trip():
 def test_partials_complex_step(z):
     V = np.array([1.0, 80.0, 250.0, 330.0, 360.0, 600.0, 1200.0])
     s = _state(np.full(V.size, z), V, dT=7.0)
-    ad = AirData(num_nodes=V.size)
+    ad = AirData()
     J = ad.partials(**s)
     step = 1e-30
     for i in AirData.INPUT_INFO:
@@ -77,7 +77,7 @@ def test_partials_complex_step(z):
 
 def test_cas_partials_at_zero_speed_limit():
     s = _state(np.array([8000.0, 8000.0]), np.array([0.0, 1e-6]))
-    J = AirData(num_nodes=2, outputs=("cas",)).partials(**s)
+    J = AirData(outputs=("cas",)).partials(**s)
     for i in ("V", "p", "a"):
         np.testing.assert_allclose(J["cas", i][0], J["cas", i][1], rtol=1e-9, atol=1e-8)
     np.testing.assert_allclose(J["cas", "V"][0], np.sqrt(s["rho"][0] / Atmosphere.RHO0_SL), rtol=1e-12)

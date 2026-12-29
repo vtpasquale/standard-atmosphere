@@ -1,7 +1,7 @@
 """Air data from airspeed and atmosphere state (pure NumPy; no OpenMDAO dependency)."""
 import numpy as np
 
-from standard_atmosphere.atmosphere import Atmosphere
+from standard_atmosphere.atmosphere import Atmosphere, _call
 
 __all__ = ["AirData"]
 
@@ -67,11 +67,14 @@ def _invert_pitot_ratio(x, iters=40):
 
 class AirData:
     """
-    Air data at ``num_nodes`` points from airspeed and atmosphere state.
+    Air data from airspeed and atmosphere state.
 
-    Same interface pattern as :class:`Atmosphere` (``options``, ``compute``,
-    ``compute_partials``, ``evaluate``, ``partials``); the OpenMDAO version is
-    :class:`standard_atmosphere.AirDataComp`.
+    Same interface pattern as :class:`Atmosphere`; array sizes come from the
+    inputs, which broadcast against each other::
+
+        air = AirData()(V=250.0, **Atmosphere()(10000.0))
+
+    The OpenMDAO version is :class:`standard_atmosphere.AirDataComp`.
 
     Inputs are only those required by the requested outputs:
 
@@ -114,8 +117,8 @@ class AirData:
     }
     DEFAULT_OUTPUTS = "all"
 
-    def __init__(self, num_nodes=1, outputs=DEFAULT_OUTPUTS):
-        self.options = {"num_nodes": int(num_nodes), "outputs": outputs}
+    def __init__(self, outputs=DEFAULT_OUTPUTS):
+        self.options = {"outputs": outputs}
         self._requested_outputs()
 
     _requested_outputs = Atmosphere._requested_outputs
@@ -197,14 +200,19 @@ class AirData:
             J[k] = v
 
     # ------------------------------------------------- standalone conveniences
+    def _pick(self, inputs):
+        need = self._requested_inputs()
+        missing = [k for k in need if k not in inputs]
+        if missing:
+            raise TypeError(f"Missing input(s) {missing} for outputs {self._requested_outputs()}")
+        return {k: inputs[k] for k in need}      # extra keys (e.g. from Atmosphere) ignored
+
     def evaluate(self, **inputs):
-        """Return {name: value}; pass the required inputs as keywords (V=..., rho=...)."""
-        out = {}
-        self.compute({k: np.asarray(v) for k, v in inputs.items()}, out)
-        return out
+        """Return {name: value}; pass inputs as keywords (V=..., rho=...)."""
+        return _call(self.compute, self._pick(inputs))
 
     def partials(self, **inputs):
         """Return {(output, input): derivative} for the requested outputs."""
-        J = {}
-        self.compute_partials({k: np.asarray(v) for k, v in inputs.items()}, J)
-        return J
+        return _call(self.compute_partials, self._pick(inputs))
+
+    __call__ = evaluate

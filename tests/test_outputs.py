@@ -32,28 +32,28 @@ def test_sea_level_reference_values():
 
 
 def test_derived_consistency():
-    o = Atmosphere(num_nodes=H.size, outputs="all").evaluate(Z)
+    o = Atmosphere(outputs="all").evaluate(Z)
     np.testing.assert_allclose(o["nu"], o["mu"] / o["rho"], rtol=1e-14)
     np.testing.assert_allclose(o["H"], H, rtol=1e-12, atol=1e-9)
     np.testing.assert_allclose(o["sigma"], o["delta"] / o["theta"], rtol=1e-14)
 
 
 def test_dT_pressure_altitude_convention():
-    std = Atmosphere(num_nodes=H.size, outputs="all").evaluate(Z)
-    hot = Atmosphere(num_nodes=H.size, outputs="all").evaluate(Z, dT=15.0)
+    std = Atmosphere(outputs="all").evaluate(Z)
+    hot = Atmosphere(outputs="all").evaluate(Z, dT=15.0)
     np.testing.assert_allclose(hot["T"], std["T"] + 15.0, rtol=1e-14)
     np.testing.assert_array_equal(hot["p"], std["p"])
     np.testing.assert_array_equal(hot["delta"], std["delta"])
     np.testing.assert_allclose(hot["rho"], std["rho"] * std["T"] / hot["T"], rtol=1e-14)
     # per-node offsets
     dT = np.linspace(-20.0, 20.0, H.size)
-    o = Atmosphere(num_nodes=H.size).evaluate(Z, dT=dT)
+    o = Atmosphere().evaluate(Z, dT=dT)
     np.testing.assert_allclose(o["T"], std["T"] + dT, rtol=1e-14)
 
 
 @pytest.mark.parametrize("d", [0.0, 200.0])
 def test_all_partials_complex_step(d):
-    atm = Atmosphere(num_nodes=H.size, smooth_width=d, outputs="all")
+    atm = Atmosphere(smooth_width=d, outputs="all")
     dT = np.linspace(-10.0, 25.0, H.size)
     J = atm.partials(Z, dT)
     step = 1e-30

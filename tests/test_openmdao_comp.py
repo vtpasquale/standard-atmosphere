@@ -23,7 +23,7 @@ def test_matches_numpy_class_and_partials(d):
     p = _prob(num_nodes=z.size, smooth_width=d)
     p.set_val("h", z)
     p.run_model()
-    ref = Atmosphere(num_nodes=z.size, smooth_width=d).evaluate(z)
+    ref = Atmosphere(smooth_width=d).evaluate(z)
     for k in Atmosphere.DEFAULT_OUTPUTS:
         np.testing.assert_array_equal(p.get_val(k), ref[k])
     data = p.check_partials(method="cs", out_stream=None)
@@ -39,7 +39,7 @@ def test_all_outputs_with_dT_partials():
     z = R_E * H / (R_E - H)
     p = _prob(num_nodes=z.size, outputs="all")
     p.set_val("h", z)
-    p.set_val("dT", np.array([0.0, 10.0, -5.0, 20.0, 3.0]))
+    p.set_val("dT", 12.0)
     p.run_model()
     data = p.check_partials(method="cs", out_stream=None)
     assert_check_partials(data, atol=1e-12, rtol=1e-9)
@@ -63,7 +63,7 @@ def test_atmosphere_to_airdata_chain_totals():
     p.setup(force_alloc_complex=True)
     p.set_val("h", np.array([0.0, 3000.0, 10950.0, 11050.0, 15000.0, 20000.0]))
     p.set_val("V", np.array([60.0, 150.0, 250.0, 300.0, 450.0, 700.0]))
-    p.set_val("dT", 10.0 * np.ones(nn))
+    p.set_val("dT", 10.0)
     p.run_model()
     assert_check_partials(p.check_partials(method="cs", out_stream=None),
                           atol=1e-12, rtol=1e-9)
@@ -72,3 +72,46 @@ def test_atmosphere_to_airdata_chain_totals():
     for key, d in data.items():
         scale = np.abs(d["J_fd"]).max()
         assert d["abs error"].forward <= 1e-9 * max(scale, 1e-30), key
+
+
+def test_size_inferred_from_connection():
+    from standard_atmosphere import AirDataComp
+    n = 5
+    p = om.Problem()
+    ivc = p.model.add_subsystem("ivc", om.IndepVarComp(), promotes=["*"])
+    ivc.add_output("h", np.linspace(0.0, 20000.0, n), units="m")
+    ivc.add_output("V", np.linspace(50.0, 600.0, n), units="m/s")
+    p.model.add_subsystem("atm", AtmosphereComp(), promotes=["*"])   # dT unconnected
+    p.model.add_subsystem("air", AirDataComp(), promotes=["*"])
+    p.setup(force_alloc_complex=True)
+    p.run_model()
+    assert p.get_val("dT").shape == (1,) and p.get_val("dT")[0] == 0.0
+    assert p.get_val("cas").shape == (n,)
+    ref = Atmosphere(smooth_width=200.0)(np.linspace(0.0, 20000.0, n))
+    np.testing.assert_array_equal(p.get_val("rho"), ref["rho"])
+    assert_check_partials(p.check_partials(method="cs", out_stream=None),
+                          atol=1e-12, rtol=1e-9)
+
+
+def test_unconnected_primary_input_needs_num_nodes():
+    p = om.Problem()
+    p.model.add_subsystem("atm", AtmosphereComp(), promotes=["*"])
+    with pytest.raises(Exception):
+        p.setup()
+        p.final_setup()
+
+
+@pytest.mark.parametrize("nn", [None, 4])
+def test_dT_scalar_applies_to_all_nodes(nn):
+    p = om.Problem()
+    p.model.add_subsystem("ivc", om.IndepVarComp("h", np.linspace(0, 15000.0, 4), units="m"),
+                          promotes=["*"])
+    p.model.add_subsystem("atm", AtmosphereComp(num_nodes=nn, outputs="all"), promotes=["*"])
+    p.setup(force_alloc_complex=True)
+    p.set_val("dT", 15.0)
+    p.run_model()
+    ref = Atmosphere(smooth_width=200.0, outputs="all")(np.linspace(0, 15000.0, 4), dT=15.0)
+    for k, v in ref.items():
+        np.testing.assert_allclose(p.get_val(k), v, rtol=1e-14)
+    assert_check_partials(p.check_partials(method="cs", out_stream=None),
+                          atol=1e-12, rtol=1e-9)

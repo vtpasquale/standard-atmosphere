@@ -6,32 +6,37 @@ __all__ = ["Atmosphere"]
 
 class Atmosphere:
     """
-    US Standard Atmosphere 1976 evaluated at ``num_nodes`` altitudes.
+    US Standard Atmosphere 1976.
 
-    Pure NumPy. The interface mirrors an OpenMDAO ``ExplicitComponent``
+    Pure NumPy; array sizes come from the inputs (scalars or any shape)::
+
+        atm = Atmosphere(smooth_width=200.0)
+        out = atm(h, dT=15.0)              # same as atm.evaluate(h, dT)
+        J = atm.partials(h, dT=15.0)
+
+    The interface mirrors an OpenMDAO ``ExplicitComponent``
     (``options``, ``compute(inputs, outputs)``, ``compute_partials(inputs, J)``
     on any mapping), so :class:`standard_atmosphere.AtmosphereComp` inherits
     the model logic unchanged.
 
-    Inputs (each (nn,))
-    -------------------
+    Inputs (broadcast against each other)
+    -------------------------------------
     h  : geometric altitude [m]
     dT : temperature offset from standard [K], default 0 (ISA + dT day).
          Pressure-altitude convention: p(h) is the standard pressure, T is the
          standard temperature + dT, and rho = p / (R T).
 
-    Outputs (each (nn,); select with ``outputs``)
-    ---------------------------------------------
+    Outputs (same shape as the broadcast inputs; select with ``outputs``)
+    ---------------------------------------------------------------------
     Default (everything AirData needs): rho, p, T, a, mu
     Optional: nu, theta, delta, sigma, H, k, mfp   (see ``Atmosphere.OUTPUT_INFO``)
     ``outputs="all"`` selects everything.
 
-    Partials are diagonal: J[out, "h"] and J[out, "dT"] are (nn,) arrays.
+    Partials are elementwise: J[out, "h"] and J[out, "dT"] have the output shape.
 
     Options
     -------
-    num_nodes, check_bounds (raise outside [-5, 86] km),
-    smooth_width (m, default 0), outputs.
+    check_bounds (raise outside [-5, 86] km), smooth_width (m, default 0), outputs.
 
     With smooth_width = 0 this is the exact piecewise USSA-1976 model: values
     are C0, but dT/dh jumps at the layer boundaries (11, 20, 32, 47, 51, 71,
@@ -87,12 +92,10 @@ class Atmosphere:
                   "dT": ("K", "temperature offset from standard (ISA + dT)")}
 
     # ------------------------------------------------------------------ setup
-    def __init__(self, num_nodes=1, check_bounds=False, smooth_width=0.0,
-                 outputs=DEFAULT_OUTPUTS):
+    def __init__(self, check_bounds=False, smooth_width=0.0, outputs=DEFAULT_OUTPUTS):
         # Standalone construction. AtmosphereComp bypasses this and uses
         # ExplicitComponent.__init__ + initialize().
         self.options = {
-            "num_nodes": int(num_nodes),
             "check_bounds": bool(check_bounds),
             "smooth_width": float(smooth_width),
             "outputs": outputs,
@@ -308,13 +311,25 @@ class Atmosphere:
 
     # ------------------------------------------------- standalone conveniences
     def evaluate(self, h, dT=0.0):
-        """Return {name: value} for the requested outputs at altitudes h [m]."""
-        out = {}
-        self.compute({"h": np.asarray(h), "dT": np.asarray(dT)}, out)
-        return out
+        """Return {name: value} for the requested outputs; h and dT broadcast."""
+        return _call(self.compute, {"h": h, "dT": dT})
 
     def partials(self, h, dT=0.0):
         """Return {(name, 'h' or 'dT'): derivative} for the requested outputs."""
-        J = {}
-        self.compute_partials({"h": np.asarray(h), "dT": np.asarray(dT)}, J)
-        return J
+        return _call(self.compute_partials, {"h": h, "dT": dT})
+
+    __call__ = evaluate
+
+
+def _call(method, inputs):
+    """
+    Run ``method(inputs, result)`` on flattened, broadcast inputs and reshape
+    every result to the broadcast shape (0-d inputs give NumPy scalars).
+    """
+    arrays = np.broadcast_arrays(*(np.asarray(v) for v in inputs.values()))
+    shape = arrays[0].shape
+    flat = {k: np.ravel(v) for k, v in zip(inputs, arrays)}
+    res = {}
+    method(flat, res)
+    return {k: np.broadcast_to(v, (int(np.prod(shape)),)).reshape(shape)[()]
+            for k, v in res.items()}

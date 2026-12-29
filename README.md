@@ -17,11 +17,17 @@ uv sync --all-extras        # + matplotlib for examples
 ```python
 from standard_atmosphere import Atmosphere, AirData
 
-atm = Atmosphere(num_nodes=3, smooth_width=200.0)    # smooth_width=0 -> exact
-s = atm.evaluate([0.0, 11000.0, 20000.0], dT=15.0)    # ISA+15; {'rho','p','T','a','mu'}
-J = atm.partials([0.0, 11000.0, 20000.0], dT=15.0)    # {('rho','h'): ..., ('rho','dT'): ...}
+atm = Atmosphere(smooth_width=200.0)              # smooth_width=0 -> exact
+s = atm([0.0, 11000.0, 20000.0], dT=15.0)         # ISA+15; {'rho','p','T','a','mu'}
+J = atm.partials([0.0, 11000.0, 20000.0], dT=15.0)  # {('rho','h'): ..., ('rho','dT'): ...}
+atm(10000.0)["T"]                                 # scalars in, scalars out
 
-air = AirData(num_nodes=3).evaluate(V=[100.0, 250.0, 600.0], **s)   # mach, q, re, eas, cas, ...
+air = AirData()(V=[100.0, 250.0, 600.0], **s)     # mach, q, re, eas, cas, ...
+```
+
+The pure classes take sizes from their inputs: scalars, vectors or any
+shape, broadcast against each other (e.g. `atm(h[:, None], dT=dT[None, :])`
+gives a grid). Calling the object is the same as `.evaluate()`.
 ```
 
 OpenMDAO / Dymos (default outputs of `AtmosphereComp` are exactly the inputs
@@ -32,6 +38,12 @@ from standard_atmosphere import AtmosphereComp, AirDataComp
 group.add_subsystem("atmos", AtmosphereComp(num_nodes=nn), promotes=["*"])
 group.add_subsystem("air", AirDataComp(num_nodes=nn), promotes=["*"])
 ```
+
+`num_nodes` is optional on the components. `num_nodes=N` fixes the size
+(the Dymos convention); the default `None` infers it from whatever is
+connected to `h` (or `V` for `AirDataComp`), which must then be connected.
+On `AtmosphereComp`, `dT` is a single value applied to every node (an ISA + dT
+day; a natural Dymos static parameter or design variable).
 
 `compute`/`compute_partials` live in the pure-NumPy classes; the `*Comp`
 classes inherit them and only add OpenMDAO setup. Everything is vectorized,
@@ -53,12 +65,12 @@ Inputs: `h` geometric altitude (m), `dT` temperature offset (K, default 0).
 Select with `outputs=("rho", "a", ...)` or `outputs="all"`. The default is the
 set `AirData` needs; everything else is opt-in.
 
-`dT` uses the pressure-altitude convention: p(h) is the standard-day
+`dT` (K) uses the pressure-altitude convention: p(h) is the standard-day
 pressure, T = T_std(h) + dT, ρ = p/(R·T). `dT` is an input (not an option),
-so it can be a design variable or a per-node value.
+so it can be a design variable.
 
-Options: `num_nodes`, `check_bounds` (raise outside −5 to 86 km),
-`smooth_width` (m), `outputs`.
+Options: `check_bounds` (raise outside −5 to 86 km), `smooth_width` (m),
+`outputs`; plus `num_nodes` on `AtmosphereComp`.
 
 ### AirData
 
