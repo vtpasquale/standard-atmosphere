@@ -64,7 +64,6 @@ air = AirData()(V=[100.0, 250.0, 600.0], **s)     # mach, q, re, eas, cas, ...
 The pure classes take sizes from their inputs: scalars, vectors or any
 shape, broadcast against each other (e.g. `atm(h[:, None], dT=dT[None, :])`
 gives a grid). Calling the object is the same as `.evaluate()`.
-```
 
 OpenMDAO / Dymos (default outputs of `AtmosphereComp` are exactly the inputs
 `AirDataComp` needs, so promoting both connects everything):
