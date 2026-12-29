@@ -6,3 +6,4 @@ dist/
 .venv
 *_out/
 examples/**/*.png
+reports/

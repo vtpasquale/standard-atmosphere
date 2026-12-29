@@ -36,6 +36,7 @@ import numpy as np
 
 # Write OpenMDAO's per-problem output folders to a temp dir, not next to the script.
 os.environ.setdefault("OPENMDAO_WORKDIR", os.path.join(tempfile.gettempdir(), "openmdao_out"))
+os.environ.setdefault("OPENMDAO_REPORTS", "0")   # no HTML reports
 import openmdao.api as om  # noqa: E402
 
 from standard_atmosphere import AirDataComp, AtmosphereComp
