@@ -15,29 +15,70 @@ uv sync --all-extras        # + matplotlib for examples
 ## Usage
 
 ```python
-from standard_atmosphere import Atmosphere
+from standard_atmosphere import Atmosphere, AirData
 
-atm = Atmosphere(num_nodes=3, smooth_width=200.0)   # smooth_width=0 -> exact
-out = atm.evaluate([0.0, 11000.0, 20000.0])   # {'rho','p','T','a','mu'}
-J = atm.partials([0.0, 11000.0, 20000.0])     # {('rho','h'): d rho/dh, ...}
+atm = Atmosphere(num_nodes=3, smooth_width=200.0)    # smooth_width=0 -> exact
+s = atm.evaluate([0.0, 11000.0, 20000.0], dT=15.0)    # ISA+15; {'rho','p','T','a','mu'}
+J = atm.partials([0.0, 11000.0, 20000.0], dT=15.0)    # {('rho','h'): ..., ('rho','dT'): ...}
+
+air = AirData(num_nodes=3).evaluate(V=[100.0, 250.0, 600.0], **s)   # mach, q, re, eas, cas, ...
 ```
 
-OpenMDAO / Dymos:
+OpenMDAO / Dymos (default outputs of `AtmosphereComp` are exactly the inputs
+`AirDataComp` needs, so promoting both connects everything):
 
 ```python
-from standard_atmosphere import AtmosphereComp
-group.add_subsystem("atmos", AtmosphereComp(num_nodes=nn), promotes_inputs=["h"])
+from standard_atmosphere import AtmosphereComp, AirDataComp
+group.add_subsystem("atmos", AtmosphereComp(num_nodes=nn), promotes=["*"])
+group.add_subsystem("air", AirDataComp(num_nodes=nn), promotes=["*"])
 ```
 
-| | |
-|---|---|
-| Input | `h`: geometric altitude (m) |
-| Outputs | `rho` (kg/m³), `p` (Pa), `T` (K), `a` (m/s), `mu` (Pa·s) |
-| Options | `num_nodes`, `check_bounds` (raise outside −5 to 86 km), `smooth_width` (m) |
+`compute`/`compute_partials` live in the pure-NumPy classes; the `*Comp`
+classes inherit them and only add OpenMDAO setup. Everything is vectorized,
+complex-step safe, and has analytic diagonal partials.
 
-`compute`/`compute_partials` live in the pure-NumPy `Atmosphere`;
-`AtmosphereComp` inherits them and only adds OpenMDAO setup.
-Everything is complex-step safe.
+### Atmosphere
+
+Inputs: `h` geometric altitude (m), `dT` temperature offset (K, default 0).
+
+| Output | Units | | Default |
+|---|---|---|---|
+| `rho`, `p`, `T`, `a`, `mu` | kg/m³, Pa, K, m/s, Pa·s | density, pressure, temperature, speed of sound, viscosity | yes |
+| `nu` | m²/s | kinematic viscosity | |
+| `theta`, `delta`, `sigma` | – | T/T0, p/p0, ρ/ρ0 | |
+| `H` | m | geopotential altitude | |
+| `k` | W/(m·K) | thermal conductivity (USSA-76 Eq. 53) | |
+| `mfp` | m | mean free path (USSA-76 Eq. 70) | |
+
+Select with `outputs=("rho", "a", ...)` or `outputs="all"`. The default is the
+set `AirData` needs; everything else is opt-in.
+
+`dT` uses the pressure-altitude convention: p(h) is the standard-day
+pressure, T = T_std(h) + dT, ρ = p/(R·T). `dT` is an input (not an option),
+so it can be a design variable or a per-node value.
+
+Options: `num_nodes`, `check_bounds` (raise outside −5 to 86 km),
+`smooth_width` (m), `outputs`.
+
+### AirData
+
+Inputs are added only as needed by the requested outputs (default `"all"`).
+
+| Output | Units | Definition | Inputs |
+|---|---|---|---|
+| `mach` | – | V/a | V, a |
+| `q` | Pa | ½ρV² | rho, V |
+| `re` | 1/m | unit Reynolds number ρV/μ | rho, V, mu |
+| `eas` | m/s | V·√(ρ/ρ0) | rho, V |
+| `Tt` | K | T + V²/(2cp) | T, V |
+| `pt` | Pa | isentropic total pressure | p, V, a |
+| `qc` | Pa | impact pressure (Rayleigh pitot for M > 1) | p, V, a |
+| `cas` | m/s | calibrated airspeed (sea-level calibration) | p, V, a |
+
+`qc` and `cas` use the isentropic relation subsonically and the Rayleigh
+pitot formula supersonically (C1 across Mach 1); supersonic CAS is solved by
+Newton iteration. Low-speed `qc`/`cas` use `log1p`/`expm1` to avoid
+cancellation, and the `cas` partials take their analytic limit at V = 0.
 
 ## Smoothing
 

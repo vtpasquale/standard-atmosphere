@@ -8,65 +8,108 @@ class Atmosphere:
     """
     US Standard Atmosphere 1976 evaluated at ``num_nodes`` altitudes.
 
-    Pure NumPy, no OpenMDAO dependency. The interface mirrors an OpenMDAO
-    ``ExplicitComponent`` so a subclass can also inherit from
-    ``om.ExplicitComponent`` and reuse ``compute`` / ``compute_partials``
-    unchanged:
+    Pure NumPy. The interface mirrors an OpenMDAO ``ExplicitComponent``
+    (``options``, ``compute(inputs, outputs)``, ``compute_partials(inputs, J)``
+    on any mapping), so :class:`standard_atmosphere.AtmosphereComp` inherits
+    the model logic unchanged.
 
-    - ``self.options`` supports ``options["num_nodes"]`` and
-      ``options["check_bounds"]`` (a dict here, an OptionsDictionary in OpenMDAO).
-    - ``compute(inputs, outputs)`` and ``compute_partials(inputs, J)`` accept
-      any mapping: plain dicts here, OpenMDAO vectors / Jacobians there.
+    Inputs (each (nn,))
+    -------------------
+    h  : geometric altitude [m]
+    dT : temperature offset from standard [K], default 0 (ISA + dT day).
+         Pressure-altitude convention: p(h) is the standard pressure, T is the
+         standard temperature + dT, and rho = p / (R T).
 
-    Inputs:  h (nn,) geometric altitude [m]
-    Outputs: rho [kg/m**3], p [Pa], T [K], a [m/s], mu [Pa*s], each (nn,)
-    Partials: diagonal; J[(out, "h")] is an (nn,) array of d(out)/dh.
+    Outputs (each (nn,); select with ``outputs``)
+    ---------------------------------------------
+    Default (everything AirData needs): rho, p, T, a, mu
+    Optional: nu, theta, delta, sigma, H, k, mfp   (see ``Atmosphere.OUTPUT_INFO``)
+    ``outputs="all"`` selects everything.
 
-    Options: num_nodes, check_bounds, smooth_width (m, default 0).
+    Partials are diagonal: J[out, "h"] and J[out, "dT"] are (nn,) arrays.
 
-    With smooth_width = 0 (default) this is the exact piecewise USSA-1976
-    model: values are C0, but dT/dh (and the partials of T, a, mu, rho) jumps
-    at the layer boundaries (11, 20, 32, 47, 51, 71, 84.852 km geopotential).
-    With smooth_width = d > 0, T(H) is rounded by a quadratic over
-    [Hb - d, Hb + d] at each boundary and pressure is integrated
-    hydrostatically through it, making all outputs C1. T is exact outside
-    those bands; inside, |T - T_exact| <= |dL| d / 4 (0.33 K at the
-    tropopause for d = 200 m). d must be < 2000 m (half the thinnest layer).
+    Options
+    -------
+    num_nodes, check_bounds (raise outside [-5, 86] km),
+    smooth_width (m, default 0), outputs.
 
-    The computation is complex-step safe.
+    With smooth_width = 0 this is the exact piecewise USSA-1976 model: values
+    are C0, but dT/dh jumps at the layer boundaries (11, 20, 32, 47, 51, 71,
+    84.852 km geopotential). With smooth_width = d > 0, T(H) is rounded by a
+    quadratic over [Hb - d, Hb + d] at each boundary and pressure is
+    integrated hydrostatically through it, making all outputs C1. T is exact
+    outside those bands; inside, |T - T_exact| <= |dL| d / 4 (0.33 K at the
+    tropopause for d = 200 m). d must be < 2000 m.
+
+    Everything is complex-step safe.
     """
 
     # Physical constants (U.S. Standard Atmosphere 1976)
-    G0 = 9.80665          # m/s^2
-    R_AIR = 287.05287     # J/(kg K)
-    R_EARTH = 6356766.0   # m, effective radius for geopotential conversion
-    GAMMA = 1.4           # ratio of specific heats for air
-    T0_SL = 288.15        # K
-    P0_SL = 101325.0      # Pa
-    BETA_SUTH = 1.458e-6  # kg/(s m K^0.5)
-    S_SUTH = 110.4        # K
+    G0 = 9.80665            # m/s^2
+    R_AIR = 287.05287       # J/(kg K)
+    R_EARTH = 6356766.0     # m, effective radius for geopotential conversion
+    GAMMA = 1.4             # ratio of specific heats for air
+    T0_SL = 288.15          # K
+    P0_SL = 101325.0        # Pa
+    RHO0_SL = P0_SL / (R_AIR * T0_SL)   # 1.225 kg/m^3
+    BETA_SUTH = 1.458e-6    # kg/(s m K^0.5), Sutherland viscosity
+    S_SUTH = 110.4          # K
+    K_COND = 2.64638e-3     # W/(m K^1.5), thermal conductivity (Eq. 53)
+    R_STAR = 8.31432e3      # J/(kmol K), universal gas constant
+    N_A = 6.022169e26       # 1/kmol, Avogadro
+    SIGMA_MOL = 3.65e-10    # m, effective collision diameter (Eq. 70)
 
     # Strict USSA-1976 bounds (used when check_bounds=True)
-    Z_MIN = -5000.0       # m geometric
-    Z_MAX = 86000.0       # m geometric (84.852 km geopotential)
+    Z_MIN = -5000.0         # m geometric
+    Z_MAX = 86000.0         # m geometric (84.852 km geopotential)
 
     # Layer definitions (geopotential base [m], lapse rate [K/m]). The final
     # isothermal layer gives smooth exponential decay above 86 km geometric.
     H_BASE = np.array([0.0, 11000.0, 20000.0, 32000.0, 47000.0, 51000.0, 71000.0, 84852.0])
     L_BASE = np.array([-0.0065, 0.0, 0.0010, 0.0028, 0.0, -0.0028, -0.0020, 0.0])
 
-    OUTPUTS = ("rho", "p", "T", "a", "mu")
-    UNITS = {"h": "m", "rho": "kg/m**3", "p": "Pa", "T": "K", "a": "m/s", "mu": "Pa*s"}
+    DEFAULT_OUTPUTS = ("rho", "p", "T", "a", "mu")
+    OUTPUT_INFO = {          # name: (units, description)
+        "rho":   ("kg/m**3", "density"),
+        "p":     ("Pa", "static pressure"),
+        "T":     ("K", "static temperature"),
+        "a":     ("m/s", "speed of sound"),
+        "mu":    ("Pa*s", "dynamic viscosity (Sutherland)"),
+        "nu":    ("m**2/s", "kinematic viscosity, mu/rho"),
+        "theta": (None, "temperature ratio T/T0"),
+        "delta": (None, "pressure ratio p/p0"),
+        "sigma": (None, "density ratio rho/rho0"),
+        "H":     ("m", "geopotential altitude"),
+        "k":     ("W/(m*K)", "thermal conductivity (USSA-76 Eq. 53)"),
+        "mfp":   ("m", "mean free path (USSA-76 Eq. 70)"),
+    }
+    INPUT_INFO = {"h": ("m", "geometric altitude"),
+                  "dT": ("K", "temperature offset from standard (ISA + dT)")}
 
     # ------------------------------------------------------------------ setup
-    def __init__(self, num_nodes=1, check_bounds=False, smooth_width=0.0):
-        # Standalone (non-OpenMDAO) construction. The OpenMDAO subclass
-        # bypasses this and uses ExplicitComponent.__init__ + initialize().
+    def __init__(self, num_nodes=1, check_bounds=False, smooth_width=0.0,
+                 outputs=DEFAULT_OUTPUTS):
+        # Standalone construction. AtmosphereComp bypasses this and uses
+        # ExplicitComponent.__init__ + initialize().
         self.options = {
             "num_nodes": int(num_nodes),
             "check_bounds": bool(check_bounds),
             "smooth_width": float(smooth_width),
+            "outputs": outputs,
         }
+        self._requested_outputs()   # validate early
+
+    def _requested_outputs(self):
+        req = self.options["outputs"]
+        if isinstance(req, str):
+            if req != "all":
+                raise ValueError('outputs must be a sequence of names or "all".')
+            return tuple(self.OUTPUT_INFO)
+        req = tuple(req)
+        bad = [n for n in req if n not in self.OUTPUT_INFO]
+        if bad:
+            raise ValueError(f"Unknown output(s) {bad}; valid: {list(self.OUTPUT_INFO)}")
+        return req
 
     # ---------------------------------------------------- segment tables
     # The profile is a sequence of segments in geopotential altitude H, each
@@ -155,19 +198,6 @@ class Atmosphere:
         return I
 
     # ------------------------------------------------------------ core model
-    def _profile(self, z):
-        """T, dT/dH, p, dH/dz at geometric altitude z."""
-        H0s, T0s, p0s, Ls, ks = self._segments()
-        H = self.R_EARTH * z / (self.R_EARTH + z)
-        dH_dz = (self.R_EARTH / (self.R_EARTH + z)) ** 2
-        idx = np.clip(np.searchsorted(H0s, np.real(H), side="right") - 1, 0, len(H0s) - 1)
-        T0, p0, L, k = T0s[idx], p0s[idx], Ls[idx], ks[idx]
-        s = H - H0s[idx]
-        T = T0 + L * s + 0.5 * k * s**2
-        dT_dH = L + k * s
-        p = p0 * np.exp(-self.G0 / self.R_AIR * self._hydro_integral(s, T0, L, k))
-        return T, dT_dH, p, dH_dz
-
     def _check(self, z):
         zr = np.real(z)
         if np.any(np.isnan(zr)) or np.any(zr <= -self.R_EARTH):
@@ -180,44 +210,111 @@ class Atmosphere:
                     f"max={zr.max()/1e3:.3f} km"
                 )
 
-    def compute(self, inputs, outputs):
+    def _state(self, inputs):
+        """Base state T, p, H and their derivatives with respect to h."""
         z = np.atleast_1d(inputs["h"])
         self._check(z)
-        T, _, p, _ = self._profile(z)
-        outputs["T"] = T
-        outputs["p"] = p
-        outputs["rho"] = p / (self.R_AIR * T)
-        outputs["a"] = np.sqrt(self.GAMMA * self.R_AIR * T)
-        outputs["mu"] = self.BETA_SUTH * T**1.5 / (T + self.S_SUTH)
+        dT_off = inputs["dT"] if "dT" in inputs else 0.0
+        H0s, T0s, p0s, Ls, ks = self._segments()
+        H = self.R_EARTH * z / (self.R_EARTH + z)
+        dH_dz = (self.R_EARTH / (self.R_EARTH + z)) ** 2
+        idx = np.clip(np.searchsorted(H0s, np.real(H), side="right") - 1, 0, len(H0s) - 1)
+        T0, p0, L, k = T0s[idx], p0s[idx], Ls[idx], ks[idx]
+        s = H - H0s[idx]
+        T_std = T0 + L * s + 0.5 * k * s**2
+        p = p0 * np.exp(-self.G0 / self.R_AIR * self._hydro_integral(s, T0, L, k))
+        return dict(
+            T=T_std + dT_off, p=p, H=H,
+            T_h=(L + k * s) * dH_dz,
+            p_h=-p / (self.R_AIR * T_std) * self.G0 * dH_dz,   # hydrostatic, standard day
+            H_h=dH_dz,
+        )
 
-    def compute_partials(self, inputs, J):
-        z = np.atleast_1d(inputs["h"])
-        T, dT_dH, p, dH_dz = self._profile(z)
-        rho = p / (self.R_AIR * T)
-        a = np.sqrt(self.GAMMA * self.R_AIR * T)
+    def _properties(self, T, p, names):
+        """
+        Values and partials wrt T and p of each requested property.
 
-        dT = dT_dH * dH_dz
-        dp = -rho * self.G0 * dH_dz                    # hydrostatic, exact on all segments
-        dmu_dT = (self.BETA_SUTH * np.sqrt(T) * (0.5 * T + 1.5 * self.S_SUTH)
-                  / (T + self.S_SUTH) ** 2)
-
-        J["T", "h"] = dT
-        J["p", "h"] = dp
-        J["rho", "h"] = dp / (self.R_AIR * T) - rho / T * dT
-        J["a", "h"] = self.GAMMA * self.R_AIR / (2.0 * a) * dT
-        J["mu", "h"] = dmu_dT * dT
-
-    # ------------------------------------------------- standalone conveniences
-    def evaluate(self, h):
-        """Return a dict of outputs (rho, p, T, a, mu) at altitudes h [m]."""
-        out = {}
-        self.compute({"h": np.asarray(h)}, out)
+        Returns {name: (value, d/dT, d/dp)}; d/dT or d/dp is None when the
+        property does not depend on that variable.
+        """
+        R, out = self.R_AIR, {}
+        rho = p / (R * T)
+        need_mu = {"mu", "nu"} & set(names)
+        if need_mu:
+            mu = self.BETA_SUTH * T**1.5 / (T + self.S_SUTH)
+            mu_T = (self.BETA_SUTH * np.sqrt(T) * (0.5 * T + 1.5 * self.S_SUTH)
+                    / (T + self.S_SUTH) ** 2)
+        for n in names:
+            if n == "rho":
+                out[n] = (rho, -rho / T, 1.0 / (R * T))
+            elif n == "p":
+                out[n] = (p, None, np.ones_like(p))
+            elif n == "T":
+                out[n] = (T, np.ones_like(T), None)
+            elif n == "a":
+                a = np.sqrt(self.GAMMA * R * T)
+                out[n] = (a, a / (2.0 * T), None)
+            elif n == "mu":
+                out[n] = (mu, mu_T, None)
+            elif n == "nu":
+                nu = mu / rho
+                out[n] = (nu, (mu_T * T + mu) * R / p, -nu / p)
+            elif n == "theta":
+                out[n] = (T / self.T0_SL, np.full_like(T, 1.0 / self.T0_SL), None)
+            elif n == "delta":
+                out[n] = (p / self.P0_SL, None, np.full_like(p, 1.0 / self.P0_SL))
+            elif n == "sigma":
+                out[n] = (rho / self.RHO0_SL, -rho / T / self.RHO0_SL,
+                          1.0 / (R * T * self.RHO0_SL))
+            elif n == "k":
+                e = 10.0 ** (-12.0 / T)
+                D = T + 245.4 * e
+                D_T = 1.0 + 245.4 * e * np.log(10.0) * 12.0 / T**2
+                kc = self.K_COND * T**1.5 / D
+                out[n] = (kc, self.K_COND * (1.5 * np.sqrt(T) * D - T**1.5 * D_T) / D**2, None)
+            elif n == "mfp":
+                c = self.R_STAR / (np.sqrt(2.0) * np.pi * self.N_A * self.SIGMA_MOL**2)
+                lam = c * T / p
+                out[n] = (lam, c / p, -lam / p)
         return out
 
-    def partials(self, h):
-        """Return a dict {(out, 'h'): d(out)/dh} at altitudes h [m]."""
+    def compute(self, inputs, outputs):
+        st = self._state(inputs)
+        names = self._requested_outputs()
+        props = self._properties(st["T"], st["p"], [n for n in names if n != "H"])
+        for n in names:
+            outputs[n] = st["H"] if n == "H" else props[n][0]
+
+    def compute_partials(self, inputs, J):
+        st = self._state(inputs)
+        names = self._requested_outputs()
+        props = self._properties(st["T"], st["p"], [n for n in names if n != "H"])
+        for n in names:
+            if n == "H":
+                J[n, "h"] = st["H_h"]
+                continue
+            _, f_T, f_p = props[n]
+            d_h = 0.0
+            if f_T is not None:
+                d_h = d_h + f_T * st["T_h"]
+                J[n, "dT"] = f_T                    # dT/d(dT) = 1, dp/d(dT) = 0
+            if f_p is not None:
+                d_h = d_h + f_p * st["p_h"]
+            J[n, "h"] = d_h
+
+    def depends_on_dT(self, name):
+        """True if output ``name`` depends on the temperature offset input."""
+        return name not in ("p", "delta", "H")
+
+    # ------------------------------------------------- standalone conveniences
+    def evaluate(self, h, dT=0.0):
+        """Return {name: value} for the requested outputs at altitudes h [m]."""
+        out = {}
+        self.compute({"h": np.asarray(h), "dT": np.asarray(dT)}, out)
+        return out
+
+    def partials(self, h, dT=0.0):
+        """Return {(name, 'h' or 'dT'): derivative} for the requested outputs."""
         J = {}
-        self.compute_partials({"h": np.asarray(h)}, J)
+        self.compute_partials({"h": np.asarray(h), "dT": np.asarray(dT)}, J)
         return J
-
-

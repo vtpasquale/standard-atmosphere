@@ -37,7 +37,7 @@ def test_partials_complex_step():
     J = atm.partials(H)
     step = 1e-30
     o = atm.evaluate(H + 1j * step)
-    for k in Atmosphere.OUTPUTS:
+    for k in Atmosphere.DEFAULT_OUTPUTS:
         np.testing.assert_allclose(J[k, "h"], o[k].imag / step, rtol=1e-12, atol=0)
 
 
@@ -72,7 +72,7 @@ def test_smooth_c1_across_boundaries(d):
             # scale for the slope tolerance: exact-model slopes either side of Hb
             zs = R_E * np.array([Hb - 2 * d, Hb + 2 * d]) / (R_E - np.array([Hb - 2 * d, Hb + 2 * d]))
             Js = Atmosphere(num_nodes=2).partials(zs)
-            for k in Atmosphere.OUTPUTS:
+            for k in Atmosphere.DEFAULT_OUTPUTS:
                 scale = np.max(np.abs(Js[k, "h"]))
                 np.testing.assert_allclose(o[k][0], o[k][1], rtol=1e-9)
                 assert abs(J[k, "h"][0] - J[k, "h"][1]) <= 1e-6 * scale, (k, Hb, Hedge)
@@ -103,7 +103,7 @@ def test_smooth_hydrostatic_and_complex_step(d):
     atm = Atmosphere(num_nodes=z.size, smooth_width=d)
     J = atm.partials(z)
     o = atm.evaluate(z + 1j * 1e-30)
-    for k in Atmosphere.OUTPUTS:
+    for k in Atmosphere.DEFAULT_OUTPUTS:
         np.testing.assert_allclose(J[k, "h"], o[k].imag / 1e-30, rtol=1e-10)
     # hydrostatic consistency: dp/dz = -rho * g0 * dH/dz
     oo = atm.evaluate(z)
