@@ -124,6 +124,12 @@ altitude, so dT/dh (and the derivatives of rho, a, mu) jump at 11, 20, 32,
 `Atmosphere` defaults to `smooth_width=0` (exact);
 `AtmosphereComp` defaults to `smooth_width=200` for gradient-based optimization.
 
+`examples/tutorial/tutorial.ipynb` is a step-by-step notebook: basic calls,
+inputs/outputs, plots vs. altitude, `dT`, derivatives, smoothing, air data,
+OpenMDAO components, and a small optimization. Open it with
+`uv run --extra openmdao --extra examples --with jupyterlab jupyter lab examples/tutorial/tutorial.ipynb`
+(or in VS Code with the project environment).
+
 `examples/compare_smoothing/compare_smoothing.py` plots exact vs. smoothed profiles and derivatives.
 `examples/cruise_optimization/cruise_optimization.py` is a small OpenMDAO optimization (best
 jet cruise altitude and speed with SLSQP) using `AtmosphereComp` and
