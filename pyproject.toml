@@ -1,9 +1,26 @@
 [project]
 name = "standard-atmosphere"
 version = "0.1.0"
-description = "U.S. Standard Atmosphere 1976 with optional C1 smoothing, analytic derivatives, and an OpenMDAO component"
+description = "U.S. Standard Atmosphere 1976 and air data, with C1 smoothing, analytic derivatives, and OpenMDAO components"
 readme = "README.md"
 license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["atmosphere", "standard atmosphere", "USSA-1976", "ISA", "air data",
+            "aerospace", "OpenMDAO", "Dymos", "optimization"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Typing :: Typed",
+]
 authors = [
     { name = "Anthony Ricciardi", email = "vtpasquale@gmail.com" }
 ]
@@ -11,6 +28,12 @@ requires-python = ">=3.11"
 dependencies = [
     "numpy>=1.23.2",
 ]
+
+[project.urls]
+Homepage = "https://github.com/vtpasquale/standard-atmosphere"
+Source = "https://github.com/vtpasquale/standard-atmosphere"
+Issues = "https://github.com/vtpasquale/standard-atmosphere/issues"
+Tutorial = "https://github.com/vtpasquale/standard-atmosphere/blob/main/examples/tutorial/tutorial.ipynb"
 
 [project.optional-dependencies]
 openmdao = ["openmdao>=3.18"]

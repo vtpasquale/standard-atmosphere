@@ -1,8 +1,8 @@
 # standard-atmosphere
 
-U.S. Standard Atmosphere 1976, vectorized in NumPy, with analytic altitude
-derivatives, optional C1 smoothing at layer boundaries, and an optional
-OpenMDAO component.
+U.S. Standard Atmosphere 1976 and air data, vectorized in NumPy, with
+analytic derivatives, optional C1 smoothing at layer boundaries, and optional
+OpenMDAO components.
 
 ## Install
 
@@ -19,7 +19,7 @@ uv sync --all-extras        # + matplotlib for examples
 
 ## Usage
 
-New to the package? Start with the [tutorial notebook](examples/tutorial/tutorial.ipynb),
+New to the package? Start with the [tutorial notebook](https://github.com/vtpasquale/standard-atmosphere/blob/main/examples/tutorial/tutorial.ipynb),
 which builds from a first call to derivatives, smoothing, air data and OpenMDAO
 optimization, with plots. The rest of this section is a quick reference.
 
@@ -128,17 +128,17 @@ altitude, so dT/dh (and the derivatives of rho, a, mu) jump at 11, 20, 32,
 `Atmosphere` defaults to `smooth_width=0` (exact);
 `AtmosphereComp` defaults to `smooth_width=200` for gradient-based optimization.
 
-`examples/tutorial/tutorial.ipynb` is a step-by-step notebook: basic calls,
+[`examples/tutorial/tutorial.ipynb`](https://github.com/vtpasquale/standard-atmosphere/blob/main/examples/tutorial/tutorial.ipynb) is a step-by-step notebook: basic calls,
 inputs/outputs, plots vs. altitude, `dT`, derivatives, smoothing, air data,
 OpenMDAO components, and a small optimization. Open it with
 `uv run --extra openmdao --extra examples --with jupyterlab jupyter lab examples/tutorial/tutorial.ipynb`
 (or in VS Code with the project environment).
 
-`examples/compare_smoothing/compare_smoothing.py` plots exact vs. smoothed profiles and derivatives.
-`examples/cruise_optimization/cruise_optimization.py` is a small OpenMDAO optimization (best
+[`examples/compare_smoothing/compare_smoothing.py`](https://github.com/vtpasquale/standard-atmosphere/blob/main/examples/compare_smoothing/compare_smoothing.py) plots exact vs. smoothed profiles and derivatives.
+[`examples/cruise_optimization/cruise_optimization.py`](https://github.com/vtpasquale/standard-atmosphere/blob/main/examples/cruise_optimization/cruise_optimization.py) is a small OpenMDAO optimization (best
 jet cruise altitude and speed with SLSQP) using `AtmosphereComp` and
 `AirDataComp`, comparing exact and smoothed atmospheres and sweeping `dT`.
-`examples/tropopause_corner_optimization/tropopause_corner_optimization.py` puts the tropopause kink in the
+[`examples/tropopause_corner_optimization/tropopause_corner_optimization.py`](https://github.com/vtpasquale/standard-atmosphere/blob/main/examples/tropopause_corner_optimization/tropopause_corner_optimization.py) puts the tropopause kink in the
 objective (TSFC proportional to `T_ratio`, cruise at the Mach limit): SLSQP
 needs 53–143 model evaluations with the exact atmosphere vs. 8–12 with
 `smooth_width=200` (optimum 59 m lower, range factor 0.06% lower).
