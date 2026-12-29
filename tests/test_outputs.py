@@ -14,8 +14,8 @@ def test_default_and_selection():
     assert tuple(Atmosphere().evaluate([0.0])) == Atmosphere.DEFAULT_OUTPUTS
     assert tuple(Atmosphere(outputs=("a", "rho")).evaluate([0.0])) == ("a", "rho")
     assert tuple(Atmosphere(outputs="all").evaluate([0.0])) == ALL
-    J = Atmosphere(outputs=("p", "theta")).partials([0.0])
-    assert set(J) == {("p", "h"), ("theta", "h"), ("theta", "dT")}
+    J = Atmosphere(outputs=("p", "T_ratio")).partials([0.0])
+    assert set(J) == {("p", "h"), ("T_ratio", "h"), ("T_ratio", "dT")}
     with pytest.raises(ValueError, match="Unknown output"):
         Atmosphere(outputs=("rho", "Mach"))
     with pytest.raises(ValueError):
@@ -24,7 +24,7 @@ def test_default_and_selection():
 
 def test_sea_level_reference_values():
     o = Atmosphere(outputs="all").evaluate([0.0])
-    np.testing.assert_allclose([o["theta"][0], o["delta"][0], o["sigma"][0]], 1.0, rtol=1e-14)
+    np.testing.assert_allclose([o["T_ratio"][0], o["p_ratio"][0], o["rho_ratio"][0]], 1.0, rtol=1e-14)
     np.testing.assert_allclose(o["H"][0], 0.0, atol=1e-12)
     np.testing.assert_allclose(o["nu"][0], 1.4607e-5, rtol=1e-4)     # USSA-76 table
     np.testing.assert_allclose(o["k"][0], 2.5326e-2, rtol=1e-4)      # USSA-76 table
@@ -35,7 +35,7 @@ def test_derived_consistency():
     o = Atmosphere(outputs="all").evaluate(Z)
     np.testing.assert_allclose(o["nu"], o["mu"] / o["rho"], rtol=1e-14)
     np.testing.assert_allclose(o["H"], H, rtol=1e-12, atol=1e-9)
-    np.testing.assert_allclose(o["sigma"], o["delta"] / o["theta"], rtol=1e-14)
+    np.testing.assert_allclose(o["rho_ratio"], o["p_ratio"] / o["T_ratio"], rtol=1e-14)
 
 
 def test_dT_pressure_altitude_convention():
@@ -43,7 +43,7 @@ def test_dT_pressure_altitude_convention():
     hot = Atmosphere(outputs="all").evaluate(Z, dT=15.0)
     np.testing.assert_allclose(hot["T"], std["T"] + 15.0, rtol=1e-14)
     np.testing.assert_array_equal(hot["p"], std["p"])
-    np.testing.assert_array_equal(hot["delta"], std["delta"])
+    np.testing.assert_array_equal(hot["p_ratio"], std["p_ratio"])
     np.testing.assert_allclose(hot["rho"], std["rho"] * std["T"] / hot["T"], rtol=1e-14)
     # per-node offsets
     dT = np.linspace(-20.0, 20.0, H.size)

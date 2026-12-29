@@ -57,7 +57,7 @@ Inputs: `h` geometric altitude (m), `dT` temperature offset (K, default 0).
 |---|---|---|---|
 | `rho`, `p`, `T`, `a`, `mu` | kg/m³, Pa, K, m/s, Pa·s | density, pressure, temperature, speed of sound, viscosity | yes |
 | `nu` | m²/s | kinematic viscosity | |
-| `theta`, `delta`, `sigma` | – | T/T0, p/p0, ρ/ρ0 | |
+| `T_ratio`, `p_ratio`, `rho_ratio` | – | T/T0, p/p0, ρ/ρ0 (sea-level reference; θ, δ, σ in performance texts) | |
 | `H` | m | geopotential altitude | |
 | `k` | W/(m·K) | thermal conductivity (USSA-76 Eq. 53) | |
 | `mfp` | m | mean free path (USSA-76 Eq. 70) | |

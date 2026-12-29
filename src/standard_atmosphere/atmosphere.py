@@ -29,7 +29,7 @@ class Atmosphere:
     Outputs (same shape as the broadcast inputs; select with ``outputs``)
     ---------------------------------------------------------------------
     Default (everything AirData needs): rho, p, T, a, mu
-    Optional: nu, theta, delta, sigma, H, k, mfp   (see ``Atmosphere.OUTPUT_INFO``)
+    Optional: nu, T_ratio, p_ratio, rho_ratio, H, k, mfp   (see ``Atmosphere.OUTPUT_INFO``)
     ``outputs="all"`` selects everything.
 
     Partials are elementwise: J[out, "h"] and J[out, "dT"] have the output shape.
@@ -81,9 +81,9 @@ class Atmosphere:
         "a":     ("m/s", "speed of sound"),
         "mu":    ("Pa*s", "dynamic viscosity (Sutherland)"),
         "nu":    ("m**2/s", "kinematic viscosity, mu/rho"),
-        "theta": (None, "temperature ratio T/T0"),
-        "delta": (None, "pressure ratio p/p0"),
-        "sigma": (None, "density ratio rho/rho0"),
+        "T_ratio": (None, "temperature ratio T/T0 (theta)"),
+        "p_ratio": (None, "pressure ratio p/p0 (delta)"),
+        "rho_ratio": (None, "density ratio rho/rho0 (sigma)"),
         "H":     ("m", "geopotential altitude"),
         "k":     ("W/(m*K)", "thermal conductivity (USSA-76 Eq. 53)"),
         "mfp":   ("m", "mean free path (USSA-76 Eq. 70)"),
@@ -262,11 +262,11 @@ class Atmosphere:
             elif n == "nu":
                 nu = mu / rho
                 out[n] = (nu, (mu_T * T + mu) * R / p, -nu / p)
-            elif n == "theta":
+            elif n == "T_ratio":
                 out[n] = (T / self.T0_SL, np.full_like(T, 1.0 / self.T0_SL), None)
-            elif n == "delta":
+            elif n == "p_ratio":
                 out[n] = (p / self.P0_SL, None, np.full_like(p, 1.0 / self.P0_SL))
-            elif n == "sigma":
+            elif n == "rho_ratio":
                 out[n] = (rho / self.RHO0_SL, -rho / T / self.RHO0_SL,
                           1.0 / (R * T * self.RHO0_SL))
             elif n == "k":
@@ -307,7 +307,7 @@ class Atmosphere:
 
     def depends_on_dT(self, name):
         """True if output ``name`` depends on the temperature offset input."""
-        return name not in ("p", "delta", "H")
+        return name not in ("p", "p_ratio", "H")
 
     # ------------------------------------------------- standalone conveniences
     def evaluate(self, h, dT=0.0):
