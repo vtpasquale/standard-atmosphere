@@ -114,6 +114,9 @@ altitude, so dT/dh (and the derivatives of rho, a, mu) jump at 11, 20, 32,
 `AtmosphereComp` defaults to `smooth_width=200` for gradient-based optimization.
 
 `examples/compare_smoothing.py` plots exact vs. smoothed profiles and derivatives.
+`examples/cruise_optimization.py` is a small OpenMDAO optimization (best
+jet cruise altitude and speed with SLSQP) using `AtmosphereComp` and
+`AirDataComp`, comparing exact and smoothed atmospheres and sweeping `dT`.
 
 ## Tests
 
