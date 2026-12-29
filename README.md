@@ -12,12 +12,6 @@ pip install "standard-atmosphere[openmdao]"     # + AtmosphereComp, AirDataComp
 pip install "standard-atmosphere[examples]"     # + matplotlib for the examples
 ```
 
-Until the first PyPI release, install from GitHub instead:
-
-```
-pip install "standard-atmosphere[openmdao] @ git+https://github.com/vtpasquale/standard-atmosphere"
-```
-
 With uv: `uv add standard-atmosphere` (or `uv add "standard-atmosphere[openmdao]"`).
 
 Requires Python ≥ 3.11 and NumPy ≥ 1.23.2; the optional extras need
