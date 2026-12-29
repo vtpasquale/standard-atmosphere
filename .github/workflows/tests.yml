@@ -1,0 +1,57 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run tests (all extras, locked dependencies)
+        run: uv run --locked --all-extras pytest -q
+
+  core-only:
+    name: Core only (no OpenMDAO)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          python-version: "3.13"
+      - name: Run tests without optional extras
+        # OpenMDAO tests skip; checks the package imports and works with NumPy alone
+        run: uv run --locked pytest -q
+
+  minimum-versions:
+    name: Minimum versions (Python 3.11, NumPy 1.23, OpenMDAO 3.18)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          python-version: "3.11"
+      - name: Install oldest supported dependencies
+        run: |
+          uv venv
+          uv pip install -e . "numpy==1.23.5" "openmdao==3.18.0" "pytest==7.*"
+      - name: Run tests
+        run: uv run --no-sync pytest -q
