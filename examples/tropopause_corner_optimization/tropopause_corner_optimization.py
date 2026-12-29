@@ -21,7 +21,7 @@ maximum inside the fillet band, slightly below the corner.
 The script compares d = 0, 50, 200 and 1000 m from several starts (cost vs.
 bias) and plots RF(h) at the Mach limit near the tropopause.
 
-Run:  uv run --extra openmdao --extra examples python examples/tropopause_corner_optimization/tropopause_corner_optimization.py
+Run:  uv run --extra all python examples/tropopause_corner_optimization/tropopause_corner_optimization.py
 """
 import os
 import tempfile

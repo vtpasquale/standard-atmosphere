@@ -1177,8 +1177,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
-examples = [
+all = [
     { name = "matplotlib" },
+    { name = "openmdao" },
 ]
 openmdao = [
     { name = "openmdao" },
@@ -1191,11 +1192,12 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "matplotlib", marker = "extra == 'examples'", specifier = ">=3.6" },
+    { name = "matplotlib", marker = "extra == 'all'", specifier = ">=3.6" },
     { name = "numpy", specifier = ">=1.23.2" },
     { name = "openmdao", marker = "extra == 'openmdao'", specifier = ">=3.18" },
+    { name = "standard-atmosphere", extras = ["openmdao"], marker = "extra == 'all'" },
 ]
-provides-extras = ["openmdao", "examples"]
+provides-extras = ["openmdao", "all"]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=7" }]

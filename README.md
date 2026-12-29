@@ -9,7 +9,7 @@ OpenMDAO components.
 ```
 pip install standard-atmosphere                 # NumPy only
 pip install "standard-atmosphere[openmdao]"     # + AtmosphereComp, AirDataComp
-pip install "standard-atmosphere[examples]"     # + matplotlib for the examples
+pip install "standard-atmosphere[all]"          # + OpenMDAO and matplotlib (examples, tutorial)
 ```
 
 With uv: `uv add standard-atmosphere` (or `uv add "standard-atmosphere[openmdao]"`).
@@ -131,7 +131,7 @@ altitude, so dT/dh (and the derivatives of rho, a, mu) jump at 11, 20, 32,
 [`examples/tutorial/tutorial.ipynb`](https://github.com/vtpasquale/standard-atmosphere/blob/main/examples/tutorial/tutorial.ipynb) is a step-by-step notebook: basic calls,
 inputs/outputs, plots vs. altitude, `dT`, derivatives, smoothing, air data,
 OpenMDAO components, and a small optimization. Open it with
-`uv run --extra openmdao --extra examples --with jupyterlab jupyter lab examples/tutorial/tutorial.ipynb`
+`uv run --extra all --with jupyterlab jupyter lab examples/tutorial/tutorial.ipynb`
 (or in VS Code with the project environment).
 
 [`examples/compare_smoothing/compare_smoothing.py`](https://github.com/vtpasquale/standard-atmosphere/blob/main/examples/compare_smoothing/compare_smoothing.py) plots exact vs. smoothed profiles and derivatives.
