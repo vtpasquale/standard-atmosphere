@@ -6,16 +6,22 @@ OpenMDAO components.
 
 ## Install
 
-Requires Python ≥ 3.11 and NumPy ≥ 1.23.2; the optional extras need
-OpenMDAO ≥ 3.18 and matplotlib ≥ 3.6. Tested (tests and examples) from
-Python 3.11 / NumPy 1.23 / OpenMDAO 3.18 / matplotlib 3.6 up to
-Python 3.13 / NumPy 2.6 / OpenMDAO 3.46.
+```
+pip install standard-atmosphere                 # NumPy only
+pip install "standard-atmosphere[openmdao]"     # + AtmosphereComp, AirDataComp
+pip install "standard-atmosphere[examples]"     # + matplotlib for the examples
+```
+
+Until the first PyPI release, install from GitHub instead:
 
 ```
-uv sync                     # numpy only
-uv sync --extra openmdao    # + AtmosphereComp
-uv sync --all-extras        # + matplotlib for examples
+pip install "standard-atmosphere[openmdao] @ git+https://github.com/vtpasquale/standard-atmosphere"
 ```
+
+With uv: `uv add standard-atmosphere` (or `uv add "standard-atmosphere[openmdao]"`).
+
+Requires Python ≥ 3.11 and NumPy ≥ 1.23.2; the optional extras need
+OpenMDAO ≥ 3.18 and matplotlib ≥ 3.6.
 
 ## Usage
 
@@ -143,8 +149,16 @@ objective (TSFC proportional to `T_ratio`, cruise at the Mach limit): SLSQP
 needs 53–143 model evaluations with the exact atmosphere vs. 8–12 with
 `smooth_width=200` (optimum 59 m lower, range factor 0.06% lower).
 
-## Tests
+## Development
 
 ```
-uv run --extra openmdao pytest
+git clone https://github.com/vtpasquale/standard-atmosphere.git
+cd standard-atmosphere
+uv sync --all-extras
+uv run pytest
 ```
+
+CI runs the tests on Python 3.11–3.13, without the optional extras, and with
+the oldest supported versions. Tested (tests and examples) from Python 3.11 /
+NumPy 1.23 / OpenMDAO 3.18 / matplotlib 3.6 up to Python 3.13 / NumPy 2.6 /
+OpenMDAO 3.46.
