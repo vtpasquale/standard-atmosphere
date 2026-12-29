@@ -4,6 +4,33 @@ U.S. Standard Atmosphere 1976 and air data, vectorized in NumPy, with
 analytic derivatives, optional C1 smoothing at layer boundaries, and optional
 OpenMDAO components.
 
+Properties are evaluated in closed form from the 1976 layer equations, with
+analytic partials with respect to geometric altitude and a temperature offset
+`dT`. Optional C1 smoothing replaces each lapse-rate kink with a quadratic
+fillet and keeps pressure hydrostatically consistent, so gradient-based
+optimizers do not stall at corners such as the tropopause. In the
+[tropopause corner example](https://github.com/vtpasquale/standard-atmosphere/blob/main/examples/tropopause_corner_optimization/tropopause_corner_optimization.py),
+SLSQP needs 53–143 model evaluations with the exact model and 8–12 with
+`smooth_width=200`, at a range-factor cost of 0.064%.
+
+Compared with alternatives:
+
+- [Dymos `USatm1976Comp`](https://github.com/OpenMDAO/dymos/blob/master/dymos/models/atmosphere/atmos_1976.py)
+  is an OpenMDAO component that interpolates tabulated data with Akima splines in
+  English units (ft, degR, psi, slug/ft³), with a fixed output set and no
+  temperature offset.
+- [ambiance](https://github.com/aarondettmann/ambiance) is vectorized NumPy
+  with many properties, but has no derivatives, temperature offset or OpenMDAO
+  interface.
+- [fluids `ATMOSPHERE_1976`](https://github.com/CalebBell/fluids/blob/master/fluids/atmosphere.py)
+  supports a temperature offset, but is a scalar class with no derivatives or
+  OpenMDAO interface.
+
+This package also offers selectable outputs (kinematic viscosity, sea-level
+ratios, scale height, thermal conductivity, mean free path), air data (Mach,
+dynamic pressure, Reynolds number, EAS, CAS, total conditions, Rayleigh pitot
+above Mach 1), and complex-step-safe evaluation.
+
 ## Install
 
 ```
