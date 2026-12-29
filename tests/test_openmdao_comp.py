@@ -65,8 +65,10 @@ def test_atmosphere_to_airdata_chain_totals():
     p.set_val("V", np.array([60.0, 150.0, 250.0, 300.0, 450.0, 700.0]))
     p.set_val("dT", 10.0)
     p.run_model()
+    # air-data partials reach ~1e12 (unit Reynolds number), so rely on rtol;
+    # older OpenMDAO versions fail if either atol or rtol is exceeded
     assert_check_partials(p.check_partials(method="cs", out_stream=None),
-                          atol=1e-12, rtol=1e-9)
+                          atol=1e-3, rtol=1e-9)
     of = ["mach", "q", "re", "eas", "Tt", "pt", "qc", "cas"]
     data = p.check_totals(of=of, wrt=["h", "V", "dT"], method="cs", out_stream=None)
     for key, d in data.items():
@@ -89,8 +91,10 @@ def test_size_inferred_from_connection():
     assert p.get_val("cas").shape == (n,)
     ref = Atmosphere(smooth_width=200.0)(np.linspace(0.0, 20000.0, n))
     np.testing.assert_array_equal(p.get_val("rho"), ref["rho"])
+    # air-data partials reach ~1e12 (unit Reynolds number), so rely on rtol;
+    # older OpenMDAO versions fail if either atol or rtol is exceeded
     assert_check_partials(p.check_partials(method="cs", out_stream=None),
-                          atol=1e-12, rtol=1e-9)
+                          atol=1e-3, rtol=1e-9)
 
 
 def test_unconnected_primary_input_needs_num_nodes():

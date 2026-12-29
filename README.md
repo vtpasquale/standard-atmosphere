@@ -6,6 +6,10 @@ OpenMDAO component.
 
 ## Install
 
+Requires Python ≥ 3.9 and NumPy ≥ 1.21; the optional extras need
+OpenMDAO ≥ 3.18 and matplotlib ≥ 3.5. Tested from Python 3.9 / NumPy 1.21 /
+OpenMDAO 3.18–3.20 up to Python 3.13 / NumPy 2.5 / OpenMDAO 3.46.
+
 ```
 uv sync                     # numpy only
 uv sync --extra openmdao    # + AtmosphereComp

@@ -46,10 +46,27 @@ ATM_OUT = ("rho", "p", "T", "a", "mu", "T_ratio")
 RF_EXPR = "RF = V * WS / (q * CD0 + K * WS**2 / q) / (C0 * T_ratio) / 1000.0"   # km
 
 
+
+class CountingAtmosphereComp(AtmosphereComp):
+    """AtmosphereComp that counts model and derivative evaluations (any OpenMDAO version)."""
+
+    def initialize(self):
+        super().initialize()
+        self.n_compute = 0
+        self.n_partials = 0
+
+    def compute(self, inputs, outputs):
+        self.n_compute += 1
+        super().compute(inputs, outputs)
+
+    def compute_partials(self, inputs, J):
+        self.n_partials += 1
+        super().compute_partials(inputs, J)
+
 def solve(smooth_width, start):
-    p = om.Problem(reports=False)
+    p = om.Problem()
     m = p.model
-    m.add_subsystem("atm", AtmosphereComp(num_nodes=1, smooth_width=smooth_width,
+    m.add_subsystem("atm", CountingAtmosphereComp(num_nodes=1, smooth_width=smooth_width,
                                           outputs=ATM_OUT), promotes=["*"])
     m.add_subsystem("air", AirDataComp(num_nodes=1, outputs=("mach", "q")), promotes=["*"])
     m.add_subsystem("cruise", om.ExecComp(RF_EXPR, q={"units": "Pa"}, V={"units": "m/s"},
@@ -63,9 +80,9 @@ def solve(smooth_width, start):
     p.set_val("h", start[0])
     p.set_val("V", start[1])
     p.run_driver()
-    r = p.driver.result
+    atm = p.model.atm
     return dict(h=p.get_val("h")[0], V=p.get_val("V")[0], RF=p.get_val("RF")[0],
-                grads=r.deriv_evals, evals=r.model_evals, success=bool(r.success))
+                grads=atm.n_partials, evals=atm.n_compute, success=not p.driver.fail)
 
 
 def rf_at_mach_limit(h, smooth_width):
@@ -80,13 +97,14 @@ def main():
     exact = res[0.0, STARTS[0]]
 
     print("SLSQP from each start: gradient evaluations / model evaluations\n")
-    print(f"{'d (m)':>7} " + " ".join(f"{f'{s[0]:.0f}, {s[1]:.0f}':>13}" for s in STARTS)
+    heads = ["%.0f, %.0f" % s for s in STARTS]
+    print(f"{'d (m)':>7} " + " ".join(f"{h:>13}" for h in heads)
           + f" {'h* (m)':>9} {'RF* (km)':>9} {'RF loss':>8}")
     for d in WIDTHS:
         runs = [res[d, st] for st in STARTS]
         assert all(r["success"] for r in runs)
         r0 = runs[0]
-        cells = " ".join(f"{f'{r['grads']} / {r['evals']}':>13}" for r in runs)
+        cells = " ".join(f"{'%d / %d' % (r['grads'], r['evals']):>13}" for r in runs)
         print(f"{d:7.0f} {cells} {r0['h']:9.1f} {r0['RF']:9.1f} "
               f"{100 * (1 - r0['RF'] / exact['RF']):7.3f}%")
     print(f"\nExact optimum: h = {exact['h']:.1f} m (tropopause corner), "

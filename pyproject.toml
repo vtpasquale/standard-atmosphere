@@ -7,17 +7,17 @@ license = "MIT"
 authors = [
     { name = "Anthony Ricciardi", email = "vtpasquale@gmail.com" }
 ]
-requires-python = ">=3.13"
+requires-python = ">=3.9"
 dependencies = [
-    "numpy>=2.5.5",
+    "numpy>=1.21",
 ]
 
 [project.optional-dependencies]
-openmdao = ["openmdao>=3.46.0"]
-examples = ["matplotlib>=3.11.2"]
+openmdao = ["openmdao>=3.18"]
+examples = ["matplotlib>=3.5"]
 
 [dependency-groups]
-dev = ["pytest>=9.2.0"]
+dev = ["pytest>=7"]
 
 [build-system]
 requires = ["uv_build>=0.13.4,<0.14.0"]

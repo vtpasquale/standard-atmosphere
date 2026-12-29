@@ -52,10 +52,27 @@ MACH_MAX = 0.80
 STARTS = [(8000.0, 200.0), (10000.0, 220.0), (12000.0, 210.0), (13000.0, 235.0)]
 
 
+
+class CountingAtmosphereComp(AtmosphereComp):
+    """AtmosphereComp that counts model and derivative evaluations (any OpenMDAO version)."""
+
+    def initialize(self):
+        super().initialize()
+        self.n_compute = 0
+        self.n_partials = 0
+
+    def compute(self, inputs, outputs):
+        self.n_compute += 1
+        super().compute(inputs, outputs)
+
+    def compute_partials(self, inputs, J):
+        self.n_partials += 1
+        super().compute_partials(inputs, J)
+
 def build(smooth_width=200.0, dT=0.0):
-    p = om.Problem(reports=False)
+    p = om.Problem()
     m = p.model
-    m.add_subsystem("atm", AtmosphereComp(num_nodes=1, smooth_width=smooth_width,
+    m.add_subsystem("atm", CountingAtmosphereComp(num_nodes=1, smooth_width=smooth_width,
                                           outputs=("rho", "p", "T", "a", "mu", "rho_ratio")),
                     promotes=["*"])
     m.add_subsystem("air", AirDataComp(num_nodes=1, outputs=("mach", "q")), promotes=["*"])
@@ -95,11 +112,11 @@ def solve(smooth_width, start, dT=0.0):
     p.set_val("h", start[0])
     p.set_val("V", start[1])
     p.run_driver()
-    r = p.driver.result
+    atm = p.model.atm
     return dict(
         h=p.get_val("h")[0], V=p.get_val("V")[0], RF=p.get_val("RF")[0],
         mach=p.get_val("mach")[0], CL=p.get_val("CL")[0],
-        nit=r.deriv_evals, nfev=r.model_evals, success=bool(r.success),
+        nit=atm.n_partials, nfev=atm.n_compute, success=not p.driver.fail,
     )
 
 
