@@ -1,5 +1,5 @@
 [project]
-name = "ussa76"
+name = "standard-atmosphere"
 version = "0.1.0"
 description = "U.S. Standard Atmosphere 1976 with optional C1 smoothing, analytic derivatives, and an OpenMDAO component"
 readme = "README.md"

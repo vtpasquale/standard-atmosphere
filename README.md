@@ -1,4 +1,4 @@
-# ussa76
+# standard-atmosphere
 
 U.S. Standard Atmosphere 1976, vectorized in NumPy, with analytic altitude
 derivatives, optional C1 smoothing at layer boundaries, and an optional
@@ -15,7 +15,7 @@ uv sync --all-extras        # + matplotlib for examples
 ## Usage
 
 ```python
-from ussa76 import AtmosphereComp
+from standard_atmosphere import AtmosphereComp
 
 atm = AtmosphereComp(num_nodes=3, smooth_width=200.0)   # smooth_width=0 -> exact
 out = atm.evaluate([0.0, 11000.0, 20000.0])   # {'rho','p','T','a','mu'}
@@ -25,7 +25,7 @@ J = atm.partials([0.0, 11000.0, 20000.0])     # {('rho','h'): d rho/dh, ...}
 OpenMDAO / Dymos:
 
 ```python
-from ussa76 import OMAtmosphereComp
+from standard_atmosphere import OMAtmosphereComp
 group.add_subsystem("atmos", OMAtmosphereComp(num_nodes=nn), promotes_inputs=["h"])
 ```
 

@@ -1,5 +1,5 @@
 """
-OpenMDAO wrapper for :class:`ussa76.AtmosphereComp`.
+OpenMDAO wrapper for :class:`standard_atmosphere.AtmosphereComp`.
 
 All model logic (compute, compute_partials) is inherited from the pure-NumPy
 AtmosphereComp; this class only adds OpenMDAO options, variables, and sparsity.
@@ -7,7 +7,7 @@ AtmosphereComp; this class only adds OpenMDAO options, variables, and sparsity.
 import numpy as np
 import openmdao.api as om
 
-from ussa76.atmosphere import AtmosphereComp
+from standard_atmosphere.atmosphere import AtmosphereComp
 
 
 class OMAtmosphereComp(AtmosphereComp, om.ExplicitComponent):

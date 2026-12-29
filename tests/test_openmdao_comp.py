@@ -4,7 +4,7 @@ import pytest
 om = pytest.importorskip("openmdao.api")
 from openmdao.utils.assert_utils import assert_check_partials
 
-from ussa76 import AtmosphereComp, OMAtmosphereComp
+from standard_atmosphere import AtmosphereComp, OMAtmosphereComp
 
 R_E = AtmosphereComp.R_EARTH
 

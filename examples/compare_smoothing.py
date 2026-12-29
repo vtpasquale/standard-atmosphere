@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
 
-from ussa76 import AtmosphereComp
+from standard_atmosphere import AtmosphereComp
 
 HERE = Path(__file__).parent
 R_E = AtmosphereComp.R_EARTH

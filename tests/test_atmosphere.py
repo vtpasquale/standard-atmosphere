@@ -4,14 +4,14 @@ import sys
 import numpy as np
 import pytest
 
-from ussa76 import AtmosphereComp
+from standard_atmosphere import AtmosphereComp
 
 H = np.array([-2000.0, 500.0, 8000.0, 15000.0, 25000.0, 40000.0, 95000.0])
 
 
 def test_no_openmdao_import():
-    import ussa76  # noqa: F401
-    assert "openmdao" not in sys.modules or "ussa76.openmdao_comp" in sys.modules
+    import standard_atmosphere  # noqa: F401
+    assert "openmdao" not in sys.modules or "standard_atmosphere.openmdao_comp" in sys.modules
 
 
 def test_reference_values():
