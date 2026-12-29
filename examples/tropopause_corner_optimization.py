@@ -23,10 +23,15 @@ bias) and plots RF(h) at the Mach limit near the tropopause.
 
 Run:  uv run --extra openmdao --extra examples python examples/tropopause_corner_optimization.py
 """
+import os
+import tempfile
 from pathlib import Path
 
 import numpy as np
-import openmdao.api as om
+
+# Write OpenMDAO's per-problem output folders to a temp dir, not next to the script.
+os.environ.setdefault("OPENMDAO_WORKDIR", os.path.join(tempfile.gettempdir(), "openmdao_out"))
+import openmdao.api as om  # noqa: E402
 
 from standard_atmosphere import AirData, AirDataComp, Atmosphere, AtmosphereComp
 
